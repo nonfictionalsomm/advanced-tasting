@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Digital Sommelier - Advanced Study Tool</title>
+    <style>
+        :root {
+            --cms-gold: #C5A059;
+            --cms-dark: #1a1a1a;
+            --wine-red: #722F37;
+            --off-white: #f4f4f4;
+            --correct: #2ecc71;
+            --incorrect: #e74c3c;
+        }
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--off-white);
+            color: var(--cms-dark);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        /* Navigation */
+        nav {
+            background-color: var(--cms-dark);
+            color: var(--cms-gold);
+            padding: 1rem;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        nav h1 { margin: 0; font-size: 1.2rem; letter-spacing: 1px; text-transform: uppercase; }
+        .tabs {
+            display: flex;
+            justify-content: center;
+            background: #333;
+            padding: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: none;
+            border: none;
+            color: #ccc;
+            padding: 10px 15px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+        .tab-btn.active {
+            color: var(--cms-gold);
+            border-bottom: 2px solid var(--cms-gold);
+            font-weight: bold;
+        }
+
+        /* Main Content Area */
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Section Styles */
+        .section { display: none; }
+        .section.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Mode 1: The Grid (Blank Sheet) */
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr 2fr;
+            gap: 1px;
+            background: #ccc;
+            border: 1px solid #999;
+        }
+        .grid-header {
+            background: var(--cms-dark);
+            color: white;
+            padding: 10px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .grid-row {
+            display: contents;
+        }
+        .grid-cell {
+            background: white;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+        }
+        .grid-cell.category { background: #fdf5e6; font-weight: bold; }
+        .grid-cell.sub { background: #fffaf0; font-style: italic; }
+        .grid-input {
+            width: 100%;
+            border: 1px solid #ddd;
+            padding: 8px;
+            font-size: 0.9rem;
+            border-radius: 4px;
+        }
+        .check-btn {
+            background-color: var(--cms-gold);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+            border-radius: 4px;
+        }
+
+        /* Mode 2: Flashcards */
+        .flashcard-container {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            margin: 40px auto;
+            cursor: pointer;
+        }
+        .flashcard {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .flashcard.flipped { transform: rotateY(180deg); }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 10px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .card-front {
+            background-color: white;
+            color: var(--cms-dark);
+            border: 2px solid var(--cms-gold);
+        }
+        .card-back {
+            background-color: var(--cms-dark);
+            color: white;
+            transform: rotateY(180deg);
+        }
+        .card-category {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: #888;
+            margin-bottom: 10px;
+        }
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .card-list {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+        .card-list li { margin-bottom: 5px; }
+        .advanced-layer {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #555;
+            color: var(--cms-gold);
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+        .controls { text-align: center; margin-top: 20px; }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin: 0 5px;
+        }
+        .btn-primary { background: var(--cms-gold); color: white; }
+        .btn-secondary { background: #ddd; color: #333; }
+
+        /* Mode 3: Narrative Check */
+        .narrative-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .grape-title { font-size: 1.8rem; color: var(--wine-red); margin-bottom: 10px; }
+        .tag-container { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 20px; }
+        .tag {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            cursor: pointer;
+            user-select: none;
+            transition: 0.2s;
+        }
+        .tag.selected { background-color: var(--cms-gold); color: white; border-color: var(--cms-gold); }
+        .feedback { margin-top: 20px; font-weight: bold; min-height: 20px; }
+
+        /* Mode 4: Education */
+        .edu-content h2 { border-bottom: 2px solid var(--cms-gold); padding-bottom: 5px; }
+        .edu-content p { line-height: 1.6; }
+        .highlight { background-color: #fdf5e6; padding: 2px 5px; border-radius: 3px; }
+
+    </style>
+</head>
+<body>
+
+<nav>
+    <h1>The Digital Sommelier</h1>
+</nav>
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('grid')">Blank Sheet</button>
+    <button class="tab-btn" onclick="switchTab('flashcards')">Flashcards</button>
+    <button class="tab-btn" onclick="switchTab('narrative')">Narrative</button>
+    <button class="tab-btn" onclick="switchTab('learn')">How to Taste</button>
+</div>
+
+<main>
+    <div id="grid" class="section active">
+        <div style="margin-bottom: 15px;">
+            <h3>The Blank Sheet Method</h3>
+            <p>Fill in the descriptors for each category. Click "Check Answers" to see what you missed.</p>
+        </div>
+        <div class="grid-container" id="gridTable">
+            <div class="grid-header">Main Category</div>
+            <div class="grid-header">Sub-Category</div>
+            <div class="grid-header">Descriptors (Separate by commas)</div>
+            </div>
+        <button class="check-btn" onclick="checkGrid()">Check Answers (Show Missing)</button>
+    </div>
+
+    <div id="flashcards" class="section">
+        <div class="controls">
+            <p>Tap card to flip. Test your descriptor recall, then the grape connections.</p>
+        </div>
+        <div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped')">
+            <div class="flashcard">
+                <div class="card-face card-front">
+                    <div class="card-category" id="fc-category">Fruit - White Wine</div>
+                    <div class="card-title" id="fc-sub">Citrus</div>
+                    <p style="color:#666; font-size:0.8rem;">(Tap to reveal descriptors)</p>
+                </div>
+                <div class="card-face card-back">
+                    <div class="card-category">Descriptors</div>
+                    <ul class="card-list" id="fc-list">
+                        </ul>
+                    <div class="advanced-layer" id="fc-advanced">
+                        <strong>Advanced Layer:</strong><br>
+                        <span id="fc-grape">Riesling, Semillon, Albariño</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="controls">
+            <button class="btn btn-secondary" onclick="prevCard()">Previous</button>
+            <button class="btn btn-primary" onclick="nextCard()">Next Card</button>
+        </div>
+    </div>
+
+    <div id="narrative" class="section">
+        <div class="narrative-box">
+            <h3>Deductive Logic Check</h3>
+            <p>I will give you a grape. Select the descriptors that <strong>define</strong> this variety (Classic Examples).</p>
+            <div class="grape-title" id="quiz-grape">Cabernet Sauvignon</div>
+            
+            <div class="tag-container" id="quiz-options">
+                </div>
+
+            <button class="check-btn" onclick="checkNarrative()">Verify Deduction</button>
+            <div class="feedback" id="quiz-feedback"></div>
+            <button class="btn btn-secondary" style="margin-top:10px;" onclick="initNarrative()">New Grape</button>
+        </div>
+    </div>
+
+    <div id="learn" class="section">
+        <div class="edu-content">
+            <h2>1. The Differential Tasting Method</h2>
+            <p>Don't just list flavors; compare them. Ask "Is this X or Y?"</p>
+            <ul>
+                <li><strong>Fruit Condition:</strong> Is the fruit tart (Cool Climate) or jammy/baked (Warm Climate)?</li>
+                <li><strong>Earth:</strong> Is it Organic (Mushrooms, Soil - Old World) or just Fruit-driven (New World)?</li>
+                <li><strong>Oak:</strong> Is it Vanilla/Coconut (American Oak) or Cedar/Spice (French Oak)?</li>
+            </ul>
+
+            <h2>2. Deductive Logic Tips</h2>
+            <p>Use the grid to build a case, not just fill boxes.</p>
+            <blockquote>
+                "If the wine has low visual intensity, garnet color, and herbal notes of cola/sassafras, you can safely conclude <strong>Pinot Noir</strong>."
+            </blockquote>
+            
+            <h2>3. Common Grape Markers (Advanced)</h2>
+            <ul>
+                <li><strong>Sauvignon Blanc:</strong> Pyrazines (Bell Pepper, Jalapeño), Grapefruit, High Acid.</li>
+                <li><strong>Viognier:</strong> Oily texture, Floral (Honeysuckle, Jasmine), Stone Fruit (Apricot).</li>
+                <li><strong>Syrah (Old World):</strong> Black Pepper, Olive, Smoked Meat, Blackberry.</li>
+                <li><strong>Nebbiolo:</strong> Tar, Roses, High Tannin, High Acid, Pale Color (Orange rim).</li>
+                <li><strong>Gewürztraminer:</strong> Lychee, Rose Petal, Ginger, Bitter finish (Phenolic).</li>
+            </ul>
+        </div>
+    </div>
+</main>
+
+<script>
+    /* --- DATA SOURCE (Based on your images & files) --- */
+    const vocabulary = [
+        {
+            main: "Fruit - White Wine",
+            sub: "Citrus",
+            items: ["Lemon", "Lime", "Grapefruit", "Yuzu", "Orange", "Tangerine", "Marmalade"],
+            grapes: "Riesling, Sauv Blanc, Semillon, Albariño"
+        },
+        {
+            main: "Fruit - White Wine",
+            sub: "Orchard",
+            items: ["Green Apple", "Red Apple", "Yellow Pear", "Asian Pear", "Quince", "Bruised Apple"],
+            grapes: "Chardonnay (Chablis), Chenin Blanc, Pinot Gris"
+        },
+        {
+            main: "Fruit - White Wine",
+            sub: "Stone",
+            items: ["Peach", "Nectarine", "Apricot", "Mirabelle Plum"],
+            grapes: "Viognier, Riesling (Ripe), Chardonnay (New World)"
+        },
+        {
+            main: "Fruit - White Wine",
+            sub: "Tropical",
+            items: ["Pineapple", "Mango", "Papaya", "Lychee", "Banana", "Melon"],
+            grapes: "Chardonnay (Napa), Gewürztraminer, Sauv Blanc (NZ)"
+        },
+        {
+            main: "Floral",
+            sub: "Flowers",
+            items: ["White Flowers", "Rose", "Violet", "Honeysuckle", "Jasmine", "Dried Flowers"],
+            grapes: "Gewürztraminer, Muscat, Torrontés, Nebbiolo (Rose), Viognier"
+        },
+        {
+            main: "Spice & Herb",
+            sub: "Vegetal / Green",
+            items: ["Grass", "Bell Pepper", "Jalapeño", "Tomato Leaf", "Asparagus"],
+            grapes: "Sauvignon Blanc, Cab Franc, Carmenere, Cab Sauv (Unripe)"
+        },
+        {
+            main: "Spice & Herb",
+            sub: "Spices",
+            items: ["Black Pepper", "White Pepper", "Licorice", "Anise", "Clove", "Ginger", "Saffron"],
+            grapes: "Syrah, Grenache, Grüner Veltliner, Gewürztraminer"
+        },
+        {
+            main: "Earth & Mineral",
+            sub: "Inorganic",
+            items: ["Wet Stone", "Slate", "Flint", "Chalk", "Petrol", "Graphite"],
+            grapes: "Riesling (Slate/Petrol), Chablis (Chalk), Cab Sauv (Graphite)"
+        },
+        {
+            main: "Earth & Mineral",
+            sub: "Organic",
+            items: ["Forest Floor", "Mushroom", "Potting Soil", "Truffle", "Leather"],
+            grapes: "Pinot Noir (Burgundy), Nebbiolo, Sangiovese"
+        },
+        {
+            main: "Winemaking",
+            sub: "Oak / Dairy",
+            items: ["Vanilla", "Coconut", "Dill", "Butter", "Cream", "Toast", "Smoke"],
+            grapes: "Chardonnay (Oaked), Rioja (American Oak), Cab Sauv"
+        }
+    ];
+
+    const grapeDatabase = [
+        {
+            name: "Cabernet Sauvignon",
+            correct: ["Black Currant (Cassis)", "Blackberry", "Bell Pepper/Pyrazine", "Graphite/Pencil Lead", "Cedar", "High Tannin"],
+            decoys: ["Strawberry", "White Pepper", "Lychee", "Low Tannin", "Banana"]
+        },
+        {
+            name: "Pinot Noir",
+            correct: ["Cherry (Red/Black)", "Raspberry", "Cola", "Mushroom/Earth", "Floral/Rose", "Med Tannin"],
+            decoys: ["Green Bell Pepper", "Black Pepper", "Opaque Color", "High Tannin", "Petrol"]
+        },
+        {
+            name: "Syrah (Old World)",
+            correct: ["Blackberry", "Black Pepper", "Olive/Tapenade", "Smoked Meat/Bacon", "Violet"],
+            decoys: ["Strawberry Jam", "Dill", "Butter", "Green Apple"]
+        },
+        {
+            name: "Riesling",
+            correct: ["Lime/Citrus", "Green Apple", "Petrol/Diesel", "Slate/Mineral", "Honeysuckle", "High Acid"],
+            decoys: ["Butter", "New Oak", "Low Acid", "Blackberry"]
+        },
+        {
+            name: "Sauvignon Blanc",
+            correct: ["Grapefruit", "Gooseberry", "Cut Grass", "Jalapeño/Bell Pepper", "Passion Fruit", "High Acid"],
+            decoys: ["Banana", "Vanilla", "Low Acid", "Red Cherry"]
+        },
+        {
+            name: "Chardonnay (Oaked)",
+            correct: ["Yellow Apple", "Pineapple", "Butter/Cream", "Vanilla", "Toast", "Baked Apple"],
+            decoys: ["Petrol", "Green Bell Pepper", "High Tannin", "Raspberry"]
+        }
+    ];
+
+    /* --- INITIALIZATION --- */
+    let currentCardIndex = 0;
+
+    window.onload = function() {
+        initGrid();
+        loadCard(0);
+        initNarrative();
+    };
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        // Find button with onclick matching tabId and add active
+        const buttons = document.getElementsByClassName('tab-btn');
+        for(let btn of buttons) {
+            if(btn.innerText.toLowerCase().includes(tabId === 'learn' ? 'taste' : (tabId === 'grid' ? 'blank' : tabId))) {
+                btn.classList.add('active');
+            }
+        }
+    }
+
+    /* --- MODE 1: GRID LOGIC --- */
+    function initGrid() {
+        const table = document.getElementById('gridTable');
+        vocabulary.forEach((cat, index) => {
+            // Main Cat
+            const cellMain = document.createElement('div');
+            cellMain.className = 'grid-cell category';
+            cellMain.innerText = cat.main;
+            
+            // Sub Cat
+            const cellSub = document.createElement('div');
+            cellSub.className = 'grid-cell sub';
+            cellSub.innerText = cat.sub;
+            
+            // Input
+            const cellInput = document.createElement('div');
+            cellInput.className = 'grid-cell';
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'grid-input';
+            input.placeholder = 'Type descriptors...';
+            input.id = `input-${index}`;
+            cellInput.appendChild(input);
+
+            table.appendChild(cellMain);
+            table.appendChild(cellSub);
+            table.appendChild(cellInput);
+        });
+    }
+
+    function checkGrid() {
+        vocabulary.forEach((cat, index) => {
+            const input = document.getElementById(`input-${index}`);
+            const userText = input.value.toLowerCase();
+            const missed = [];
+            
+            cat.items.forEach(item => {
+                if(!userText.includes(item.toLowerCase())) {
+                    missed.push(item);
+                }
+            });
+
+            if(missed.length > 0) {
+                // Show what they missed in red text below the input or alert
+                // For simplicity, we append a small div
+                let existingMsg = input.parentNode.querySelector('.missed-msg');
+                if(!existingMsg) {
+                    existingMsg = document.createElement('div');
+                    existingMsg.className = 'missed-msg';
+                    existingMsg.style.color = '#e74c3c';
+                    existingMsg.style.fontSize = '0.8rem';
+                    existingMsg.style.marginTop = '5px';
+                    input.parentNode.appendChild(existingMsg);
+                }
+                existingMsg.innerText = "Missed: " + missed.join(', ');
+                input.style.borderColor = '#e74c3c';
+            } else {
+                input.style.borderColor = '#2ecc71';
+                let existingMsg = input.parentNode.querySelector('.missed-msg');
+                if(existingMsg) existingMsg.innerText = "Perfect!";
+            }
+        });
+    }
+
+    /* --- MODE 2: FLASHCARD LOGIC --- */
+    function loadCard(index) {
+        const data = vocabulary[index];
+        document.getElementById('fc-category').innerText = data.main;
+        document.getElementById('fc-sub').innerText = data.sub;
+        
+        const list = document.getElementById('fc-list');
+        list.innerHTML = '';
+        data.items.forEach(item => {
+            const li = document.createElement('li');
+            li.innerText = item;
+            list.appendChild(li);
+        });
+
+        document.getElementById('fc-grape').innerText = data.grapes;
+    }
+
+    function nextCard() {
+        // Reset flip
+        document.querySelector('.flashcard').classList.remove('flipped');
+        setTimeout(() => {
+            currentCardIndex = (currentCardIndex + 1) % vocabulary.length;
+            loadCard(currentCardIndex);
+        }, 300);
+    }
+
+    function prevCard() {
+        document.querySelector('.flashcard').classList.remove('flipped');
+        setTimeout(() => {
+            currentCardIndex = (currentCardIndex - 1 + vocabulary.length) % vocabulary.length;
+            loadCard(currentCardIndex);
+        }, 300);
+    }
+
+    /* --- MODE 3: NARRATIVE LOGIC --- */
+    let currentGrape = null;
+
+    function initNarrative() {
+        // Pick random grape
+        const randIndex = Math.floor(Math.random() * grapeDatabase.length);
+        currentGrape = grapeDatabase[randIndex];
+        
+        document.getElementById('quiz-grape').innerText = currentGrape.name;
+        document.getElementById('quiz-feedback').innerText = "";
+        
+        // Combine correct + decoys and shuffle
+        let allOptions = [...currentGrape.correct, ...currentGrape.decoys];
+        allOptions = allOptions.sort(() => Math.random() - 0.5);
+
+        const container = document.getElementById('quiz-options');
+        container.innerHTML = '';
+
+        allOptions.forEach(opt => {
+            const tag = document.createElement('div');
+            tag.className = 'tag';
+            tag.innerText = opt;
+            tag.onclick = function() {
+                this.classList.toggle('selected');
+            };
+            container.appendChild(tag);
+        });
+    }
+
+    function checkNarrative() {
+        const selectedTags = Array.from(document.querySelectorAll('.tag.selected')).map(t => t.innerText);
+        const feedback = document.getElementById('quiz-feedback');
+        
+        // Check if all selected are correct AND if major correct ones are hit
+        const mistakes = selectedTags.filter(t => !currentGrape.correct.includes(t));
+        const missed = currentGrape.correct.filter(t => !selectedTags.includes(t));
+
+        if (mistakes.length === 0 && missed.length === 0) {
+            feedback.innerHTML = "<span style='color:green'>Perfect Deduction! Master Level.</span>";
+        } else if (mistakes.length > 0) {
+            feedback.innerHTML = `<span style='color:red'>Incorrect calls: ${mistakes.join(", ")}. Recall your theory!</span>`;
+        } else {
+            feedback.innerHTML = `<span style='color:orange'>Good, but you missed key markers: ${missed.join(", ")}</span>`;
+        }
+    }
+</script>
+
+</body>
+</html>
